@@ -19,3 +19,4 @@ apps/android/local.properties
 apps/android/gradlew
 apps/android/gradlew.bat
 apps/android/gradle/wrapper/gradle-wrapper.jar
+backups/

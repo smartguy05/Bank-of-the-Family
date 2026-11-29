@@ -12,7 +12,7 @@ deposit and charge, kids watch balances grow, earn interest, save toward goals, 
           ▼                                           └──────────────┬───────────────┘
    push service (browser vendor)                                     │ pg
                                                       ┌──────────────▼───────────────┐
-┌────────────────────┐   OIDC (parents)               │  Postgres 16                 │
+┌────────────────────┐   OIDC (parents)               │  Postgres 19                 │
 │  Authentik         │ ◀──────────────────────────────│  ledger, users, sessions …   │
 │  + API (invites)   │                                └──────────────────────────────┘
 └────────────────────┘

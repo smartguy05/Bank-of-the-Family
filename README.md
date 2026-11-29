@@ -40,7 +40,7 @@ pnpm install
 
 # Postgres: create the botf/botf user+databases described below, or run one via Docker:
 docker run -d --name botf-pg -e POSTGRES_USER=botf -e POSTGRES_PASSWORD=botf \
-  -e POSTGRES_DB=botf -p 5432:5432 postgres:16-alpine
+  -e POSTGRES_DB=botf -p 5432:5432 postgres:19-alpine
 # and a second database for tests:
 docker exec botf-pg psql -U botf -c 'CREATE DATABASE botf_test;'
 
