@@ -152,6 +152,52 @@ Migrations run automatically on the new container's startup. To roll back, check
 commit/tag and rebuild the same way — there's no separate migration-down step, so keep a recent
 backup (§5) before updating across a release that changes the schema in a way you're unsure about.
 
+### 6.1 Upgrading Postgres 16 → 19
+
+The compose file now runs `postgres:19-alpine` on a **new** volume, `botf-pgdata19`. A Postgres
+major version can't open an older major's data directory, and from Postgres 18 the official image
+also moved its data into `/var/lib/postgresql/<major>/docker`. So an existing install has to move
+its data over once. Until it does, `db` starts with an empty database and the app runs its
+migrations against that empty database. **Run the upgrade before using the app after you pull this
+change.**
+
+1. Take a normal backup first (§5), as a safety net that lives outside Docker.
+2. Pull the new code, then run the script from the repo root:
+
+   ```sh
+   git pull
+   deploy/upgrade-postgres.sh
+   ```
+
+   It stops `app` and `db` and dumps `botf` from the old volume using a temporary
+   `postgres:16-alpine` container. It then starts Postgres 19 on the new volume and restores the
+   dump. Before and after, it compares the row counts of accounts, transactions and users, plus
+   the sum of all balances and of the ledger. It only starts the app if they match. The dump stays
+   in `backups/`. If your compose project isn't the default (`deploy`), it detects the project, or
+   you can set `OLD_VOLUME=<name>` (see `docker volume ls`).
+
+3. Check the app (balances, recent transactions), then reclaim the space:
+
+   ```sh
+   docker volume rm deploy_botf-pgdata
+   ```
+
+**Manual fallback** (same steps by hand):
+
+```sh
+docker compose -f deploy/docker-compose.yml stop app db
+docker run -d --name pg16 -v deploy_botf-pgdata:/var/lib/postgresql/data postgres:16-alpine
+docker exec pg16 pg_dump -U botf -d botf -Fc > botf-pg16.dump && docker rm -f pg16
+docker compose -f deploy/docker-compose.yml up -d db
+docker compose -f deploy/docker-compose.yml exec -T db pg_restore -U botf -d botf --no-owner < botf-pg16.dump
+docker compose -f deploy/docker-compose.yml up -d app
+```
+
+**Rollback:** the old volume is never modified. Check out the previous commit (or set
+`image: postgres:16-alpine` with the volume line `botf-pgdata:/var/lib/postgresql/data`), then
+`docker compose -f deploy/docker-compose.yml up -d`. To retry the upgrade, remove the half-made new
+volume first: `docker compose -f deploy/docker-compose.yml down && docker volume rm deploy_botf-pgdata19`.
+
 ## 7. Logs, health, and API docs
 
 ```sh

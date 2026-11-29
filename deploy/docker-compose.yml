@@ -32,14 +32,17 @@ services:
     #   - traefik
 
   db:
-    image: postgres:16-alpine
+    image: postgres:19-alpine
     restart: unless-stopped
     environment:
       POSTGRES_USER: botf
       POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:-botf}
       POSTGRES_DB: botf
+    # Postgres 18+ images keep data in a major-version subdirectory (/var/lib/postgresql/19/docker),
+    # so the volume mounts at /var/lib/postgresql. Coming from the old Postgres 16 volume
+    # (`botf-pgdata`)? Run deploy/upgrade-postgres.sh, see docs/deploy.md section 6.1.
     volumes:
-      - botf-pgdata:/var/lib/postgresql/data
+      - botf-pgdata19:/var/lib/postgresql
     healthcheck:
       test: ["CMD-SHELL", "pg_isready -U botf -d botf"]
       interval: 5s
@@ -47,7 +50,7 @@ services:
       retries: 10
 
 volumes:
-  botf-pgdata:
+  botf-pgdata19:
 
 # Uncomment alongside the `app.labels`/`app.networks` block above — declares the external network
 # your Traefik instance is already attached to (create it once with `docker network create traefik`,
